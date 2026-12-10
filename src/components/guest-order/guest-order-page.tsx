@@ -76,13 +76,15 @@ const OpenNowPill = ({ status }: { readonly status: OpenNowStatus }) => {
     <span
       className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${
         open
-          ? "bg-emerald-100 text-emerald-900"
+          ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-500/15 dark:text-emerald-300"
           : "bg-muted text-muted-foreground"
       }`}
     >
       <span
         className={`size-1.5 rounded-full ${
-          open ? "bg-emerald-600" : "bg-muted-foreground/50"
+          open
+            ? "bg-emerald-600 dark:bg-emerald-400"
+            : "bg-muted-foreground/50"
         }`}
         aria-hidden
       />
