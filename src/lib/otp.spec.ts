@@ -15,6 +15,12 @@ describe("isDevOtpBypass", () => {
     vi.stubEnv("DEV_OTP_BYPASS", "true");
     expect(isDevOtpBypass()).toBe(true);
   });
+
+  it("is always false in production, even when DEV_OTP_BYPASS is 'true'", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("DEV_OTP_BYPASS", "true");
+    expect(isDevOtpBypass()).toBe(false);
+  });
 });
 
 describe("getDevOtpCode", () => {

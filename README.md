@@ -130,7 +130,7 @@ Copy [`.env.example`](.env.example) into your host's environment settings. Requi
 
 Optional: `ABLY_API_KEY`; `SEED_ADMIN_PHONE` / `SEED_ADMIN_NAME` / `SEED_ADMIN_EMAIL` (only read by `prisma/seed.ts`; phone required in production). Reserved but not wired yet: Resend (`AUTH_RESEND_KEY`, `RESEND_FROM_EMAIL`), `AUTH_URL`, `AUTH_TRUST_HOST`, `CRON_SECRET`.
 
-> ⚠️ **Never set these in production:** `DEV_ADMIN_USER_ID` (signs every request in as that admin), `DEV_OTP_BYPASS` / `DEV_OTP_CODE` (accepts a fixed OTP and logs codes), `GUEST_OTP_DISABLED` (skips guest phone verification). `GUEST_DEMO_ORDER_PATH` / `STAFF_DEMO_LOGIN_PATH` only change the landing-page demo links.
+> ⚠️ **Never set these in production:** `DEV_ADMIN_USER_ID` (signs every request in as that admin; also ignored when `NODE_ENV=production`), `DEV_OTP_BYPASS` / `DEV_OTP_CODE` (accepts a fixed OTP and logs codes; the bypass is likewise ignored in production), `GUEST_OTP_DISABLED` (skips guest phone verification). `GUEST_DEMO_ORDER_PATH` / `STAFF_DEMO_LOGIN_PATH` only change the landing-page demo links.
 
 ### 3. Build and migrate
 

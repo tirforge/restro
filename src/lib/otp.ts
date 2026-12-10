@@ -16,9 +16,13 @@ export const hashOtpCode = (code: string): string => {
 /**
  * Dev-only OTP bypass. When `DEV_OTP_BYPASS=true`, OTP codes are logged to
  * the server console instead of being texted via Twilio, so login and guest
- * ordering work without SMS credentials. NEVER enable in production.
+ * ordering work without SMS credentials. NEVER enable in production — and
+ * as a safety net it is ignored entirely when `NODE_ENV=production`
+ * (matching the `DEV_ADMIN_USER_ID` gate in `lib/auth-helpers.ts`), so a
+ * misconfigured production host cannot fall back to the fixed dev code.
  */
 export const isDevOtpBypass = (): boolean =>
+  process.env.NODE_ENV !== "production" &&
   process.env.DEV_OTP_BYPASS === "true";
 
 /** The OTP code issued while the dev bypass is active. Defaults to "123456". */
