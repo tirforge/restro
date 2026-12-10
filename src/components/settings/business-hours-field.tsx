@@ -2,7 +2,8 @@
 
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { DAY_LABELS, DAY_ORDER } from "@/lib/business-hours";
+import { DAY_LABELS, DAY_ORDER, getOpenNowStatus } from "@/lib/business-hours";
+import { cn } from "@/lib/utils";
 import type { BusinessHoursDTO } from "@/types/settings";
 
 export function BusinessHoursField({
@@ -14,6 +15,8 @@ export function BusinessHoursField({
 }) {
   const update = (day: number, patch: Partial<BusinessHoursDTO>) =>
     onChange(value.map((h) => (h.day === day ? { ...h, ...patch } : h)));
+
+  const status = getOpenNowStatus(value);
 
   return (
     <div className="flex flex-col gap-2">
@@ -50,6 +53,20 @@ export function BusinessHoursField({
           </div>
         );
       })}
+      <div className="flex items-center gap-2 pt-1" aria-live="polite">
+        <span
+          className={cn(
+            "size-2 rounded-full",
+            status.state === "open"
+              ? "bg-emerald-500"
+              : "bg-muted-foreground/40",
+          )}
+        />
+        <span className="text-sm font-medium">{status.label}</span>
+        {status.detail ? (
+          <span className="text-muted-foreground text-sm">{status.detail}</span>
+        ) : null}
+      </div>
     </div>
   );
 }
