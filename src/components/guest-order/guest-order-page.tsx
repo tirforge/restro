@@ -36,6 +36,10 @@ import {
 import { useServerAction } from "@/hooks/use-server-action";
 import { useOrderEvents } from "@/hooks/use-order-events";
 import { computeBill } from "@/services/billing";
+import {
+  getOpenNowStatus,
+  type OpenNowStatus,
+} from "@/lib/business-hours";
 import { formatTime, maskPhone } from "@/lib/format";
 import {
   clearGuestSession,
@@ -47,6 +51,7 @@ import { uuid } from "@/lib/uuid";
 import { phoneSchema } from "@/lib/validators/shared";
 import type { MenuDTO, MenuItemDTO } from "@/types/menu";
 import type { GuestOrderSummaryDTO } from "@/types/order";
+import type { BusinessHoursDTO } from "@/types/settings";
 
 const ERRORS: Record<string, string> = {
   GUEST_OTP_RATE_LIMITED: "Please wait a moment before requesting another code.",
@@ -59,6 +64,35 @@ const ERRORS: Record<string, string> = {
   ITEM_UNAVAILABLE: "An item just sold out. Please review your cart.",
 };
 const toMessage = (m: string) => ERRORS[m] ?? m;
+
+/** Display-only "Open now" pill — informational, never blocks ordering. */
+const OpenNowPill = ({ status }: { readonly status: OpenNowStatus }) => {
+  // No hours configured — stay silent rather than telling guests anything.
+  if (status.state === "unknown") {
+    return null;
+  }
+  const open = status.state === "open";
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${
+        open
+          ? "bg-emerald-100 text-emerald-900"
+          : "bg-muted text-muted-foreground"
+      }`}
+    >
+      <span
+        className={`size-1.5 rounded-full ${
+          open ? "bg-emerald-600" : "bg-muted-foreground/50"
+        }`}
+        aria-hidden
+      />
+      {status.label}
+      {status.detail ? (
+        <span className="font-normal">· {status.detail}</span>
+      ) : null}
+    </span>
+  );
+};
 
 const TWO_HOURS_MS = 2 * 60 * 60 * 1000;
 
@@ -90,6 +124,7 @@ export function GuestOrderPage({
   tableLabel,
   restaurantName,
   menu,
+  businessHours,
   initiallyVerified,
   verificationSkipped,
   verifiedPhoneMasked,
@@ -101,6 +136,8 @@ export function GuestOrderPage({
   readonly tableLabel: string;
   readonly restaurantName: string;
   readonly menu: MenuDTO;
+  /** Business hours for the display-only "Open now" pill; null when unset. */
+  readonly businessHours: readonly BusinessHoursDTO[] | null;
   readonly initiallyVerified: boolean;
   /** OTP login disabled via env — menu opens with no phone gate. */
   readonly verificationSkipped: boolean;
@@ -123,6 +160,16 @@ export function GuestOrderPage({
   const [myOrders, setMyOrders] =
     useState<readonly GuestOrderSummaryDTO[]>(initialOrders);
   const [ordersOpen, setOrdersOpen] = useState(false);
+
+  // "Open now" is derived on the client (never during SSR) so the pill matches
+  // the guest's clock and can't cause a hydration mismatch.
+  const [openNow, setOpenNow] = useState<OpenNowStatus | null>(null);
+  useEffect(() => {
+    const update = () => setOpenNow(getOpenNowStatus(businessHours));
+    update();
+    const id = setInterval(update, 60_000);
+    return () => clearInterval(id);
+  }, [businessHours]);
 
   const idempotencyKey = useRef(uuid());
 
@@ -386,6 +433,11 @@ export function GuestOrderPage({
               Change
             </button>
           </p>
+          {openNow && openNow.state !== "unknown" ? (
+            <div className="mt-2 flex justify-center">
+              <OpenNowPill status={openNow} />
+            </div>
+          ) : null}
         </div>
         <div className="flex w-full max-w-xs flex-col gap-3 rounded-2xl border p-4 text-left">
           <div>
@@ -443,6 +495,7 @@ export function GuestOrderPage({
             >
               Change
             </button>
+            {openNow ? <OpenNowPill status={openNow} /> : null}
             {verified && !verificationSkipped ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-900">
                 ✓ Verified

@@ -17,6 +17,48 @@ export const DEFAULT_BUSINESS_HOURS: BusinessHoursDTO[] = [
   0, 1, 2, 3, 4, 5, 6,
 ].map((day) => ({ day, isClosed: false, opensAt: "11:00", closesAt: "23:00" }));
 
+const isDayIndex = (value: unknown): value is number =>
+  typeof value === "number" &&
+  Number.isInteger(value) &&
+  value >= 0 &&
+  value <= 6;
+
+/**
+ * Coerce the `businessHours` JSON column into DTOs for display. Malformed days
+ * are dropped; a missing/unusable value yields null so callers can fall back to
+ * "Hours not set" instead of guessing.
+ */
+export const parseBusinessHoursJson = (
+  value: unknown,
+): BusinessHoursDTO[] | null => {
+  if (!Array.isArray(value)) {
+    return null;
+  }
+  const parsed: BusinessHoursDTO[] = [];
+  for (const raw of value) {
+    if (typeof raw !== "object" || raw === null) {
+      continue;
+    }
+    const entry = raw as Record<string, unknown>;
+    if (!isDayIndex(entry.day) || typeof entry.isClosed !== "boolean") {
+      continue;
+    }
+    if (
+      typeof entry.opensAt !== "string" ||
+      typeof entry.closesAt !== "string"
+    ) {
+      continue;
+    }
+    parsed.push({
+      day: entry.day,
+      isClosed: entry.isClosed,
+      opensAt: entry.opensAt,
+      closesAt: entry.closesAt,
+    });
+  }
+  return parsed.length > 0 ? parsed : null;
+};
+
 export type OpenNowState = "open" | "closed" | "unknown";
 
 export interface OpenNowStatus {

@@ -74,6 +74,7 @@ export default async function OrderPage({
         tableLabel={data.tableLabel}
         restaurantName={data.restaurantName}
         menu={data.menu}
+        businessHours={data.businessHours}
         initiallyVerified={Boolean(verified)}
         verificationSkipped={otpSkipped}
         verifiedPhoneMasked={verifiedPhoneMasked}

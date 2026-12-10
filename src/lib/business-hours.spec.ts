@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { BusinessHoursDTO } from "@/types/settings";
 
-import { getOpenNowStatus } from "./business-hours";
+import { getOpenNowStatus, parseBusinessHoursJson } from "./business-hours";
 
 const day = (
   d: number,
@@ -17,6 +17,37 @@ const day = (
 
 const allDays = (patch: Partial<BusinessHoursDTO> = {}): BusinessHoursDTO[] =>
   [0, 1, 2, 3, 4, 5, 6].map((d) => day(d, patch));
+
+describe("parseBusinessHoursJson", () => {
+  it("keeps well-formed days", () => {
+    const parsed = parseBusinessHoursJson([
+      { day: 1, isClosed: false, opensAt: "11:00", closesAt: "23:00" },
+    ]);
+    expect(parsed).toEqual([
+      { day: 1, isClosed: false, opensAt: "11:00", closesAt: "23:00" },
+    ]);
+  });
+
+  it("returns null for missing or non-array values", () => {
+    expect(parseBusinessHoursJson(null)).toBeNull();
+    expect(parseBusinessHoursJson(undefined)).toBeNull();
+    expect(parseBusinessHoursJson({ day: 1 })).toBeNull();
+    expect(parseBusinessHoursJson([])).toBeNull();
+  });
+
+  it("drops malformed days and keeps the rest", () => {
+    const parsed = parseBusinessHoursJson([
+      { day: 9, isClosed: false, opensAt: "11:00", closesAt: "23:00" },
+      { day: 2, isClosed: 1, opensAt: "11:00", closesAt: "23:00" },
+      { day: 3, isClosed: false, opensAt: 11, closesAt: "23:00" },
+      { day: 4, isClosed: false, opensAt: "10:00", closesAt: "22:00" },
+      "nope",
+    ]);
+    expect(parsed).toEqual([
+      { day: 4, isClosed: false, opensAt: "10:00", closesAt: "22:00" },
+    ]);
+  });
+});
 
 // 2026-01-05 is a Monday. IST = UTC+5:30, so 12:00 IST = 06:30 UTC.
 const MONDAY_NOON_IST = new Date("2026-01-05T06:30:00.000Z");

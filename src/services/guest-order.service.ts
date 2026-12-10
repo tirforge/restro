@@ -1,5 +1,6 @@
-import type { GuestPlaceOrderInput } from "@/lib/validators/guest-order";
+import { parseBusinessHoursJson } from "@/lib/business-hours";
 import { deriveKitchenStatus } from "@/lib/kitchen";
+import type { GuestPlaceOrderInput } from "@/lib/validators/guest-order";
 import {
   findOrdersForGuest,
   findOrdersForWalkInTable,
@@ -19,6 +20,7 @@ import {
 import { resolveTableForOrder } from "@/services/table.service";
 import type { MenuDTO } from "@/types/menu";
 import type { GuestOrderSummaryDTO, OrderDTO } from "@/types/order";
+import type { BusinessHoursDTO } from "@/types/settings";
 
 export const GUEST_ORDER_RESTAURANT_NOT_FOUND = "GUEST_ORDER_RESTAURANT_NOT_FOUND";
 export const GUEST_ORDER_DISABLED = "GUEST_ORDER_DISABLED";
@@ -107,6 +109,8 @@ export interface GuestOrderPageData {
   readonly tableId: string;
   readonly tableLabel: string;
   readonly menu: MenuDTO;
+  /** Display-only hours for the "Open now" badge; null when unset. */
+  readonly businessHours: readonly BusinessHoursDTO[] | null;
 }
 
 export type GuestOrderPageResult =
@@ -151,6 +155,7 @@ export const loadGuestOrderPage = async (
       tableId: table.id,
       tableLabel: table.label,
       menu,
+      businessHours: parseBusinessHoursJson(restaurant.businessHours),
     },
   };
 };

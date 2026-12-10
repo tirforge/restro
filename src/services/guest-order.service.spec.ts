@@ -217,6 +217,24 @@ describe("loadGuestOrderPage", () => {
     if (result.status === "ok") {
       expect(result.data.tableLabel).toBe("T1");
       expect(result.data.menu).toBe(menu);
+      expect(result.data.businessHours).toBeNull();
+    }
+  });
+
+  it("passes stored business hours through for the open-now pill", async () => {
+    const hours = [
+      { day: 1, isClosed: false, opensAt: "11:00", closesAt: "23:00" },
+    ];
+    vi.mocked(findRestaurantByUsername).mockResolvedValue(
+      makeRestaurant({ businessHours: hours }),
+    );
+    vi.mocked(getMenu).mockResolvedValue(menu);
+
+    const result = await loadGuestOrderPage("elitale", "t1");
+
+    expect(result.status).toBe("ok");
+    if (result.status === "ok") {
+      expect(result.data.businessHours).toEqual(hours);
     }
   });
 
