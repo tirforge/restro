@@ -128,7 +128,7 @@ Copy [`.env.example`](.env.example) into your host's environment settings. Requi
 - `TWILLIO_A_SID`, `TWILLIO_AUTH_SECRET`, `TWILLIO_PRIMARY_TOKEN`, `TWILLIO_FROM_NUMBER` — OTP delivery (note the misspelled `TWILLIO` prefix; use it verbatim)
 - `SUPABASE_S3_ENDPOINT`, `SUPABASE_S3_REGION`, `SUPABASE_S3_BUCKET_NAME`, `SUPABASE_S3_ACCESS_KEY`, `SUPABASE_S3_SECRET_KEY` — uploads
 
-Optional: `ABLY_API_KEY`. Reserved but not wired yet: Resend (`AUTH_RESEND_KEY`, `RESEND_FROM_EMAIL`), `AUTH_URL`, `AUTH_TRUST_HOST`, `CRON_SECRET`.
+Optional: `ABLY_API_KEY`; `SEED_ADMIN_PHONE` / `SEED_ADMIN_NAME` / `SEED_ADMIN_EMAIL` (only read by `prisma/seed.ts`; phone required in production). Reserved but not wired yet: Resend (`AUTH_RESEND_KEY`, `RESEND_FROM_EMAIL`), `AUTH_URL`, `AUTH_TRUST_HOST`, `CRON_SECRET`.
 
 > ⚠️ **Never set these in production:** `DEV_ADMIN_USER_ID` (signs every request in as that admin), `DEV_OTP_BYPASS` / `DEV_OTP_CODE` (accepts a fixed OTP and logs codes), `GUEST_OTP_DISABLED` (skips guest phone verification). `GUEST_DEMO_ORDER_PATH` / `STAFF_DEMO_LOGIN_PATH` only change the landing-page demo links.
 
@@ -145,7 +145,7 @@ Migrations read `DATABASE_URL` through `prisma.config.ts`. If your runtime uses 
 
 ### 4. First-run bootstrap
 
-1. Seed an admin **after editing the `ADMINS` list in `prisma/seed.ts`** (it is hardcoded), then `npm run db:seed`. Role `ADMIN` unlocks `/admin`.
+1. Seed an admin with `SEED_ADMIN_PHONE` (E.164, **required when `NODE_ENV=production`**), and optionally `SEED_ADMIN_NAME` / `SEED_ADMIN_EMAIL`, set in the environment — then `npm run db:seed`. Unset in dev, the script falls back to its built-in dev admin; in production it refuses to seed that hardcoded admin. Role `ADMIN` unlocks `/admin`.
 2. Onboard the restaurant at `/admin/restaurants/new`; the owner signs in at `/login` with their phone (OTP, or PIN once set in Settings).
 3. Add staff + tables, print table QR stickers from `/dashboard/tables`, and only then enable self-ordering in Settings.
 
