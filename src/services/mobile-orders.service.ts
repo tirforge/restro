@@ -475,12 +475,15 @@ export const editMobileOrder = async (
 
 // State-machine transitions for the 7 mobile actions. Phase 0 sweeps every
 // applicable item to the next state; refined per-item control is Phase 1.
+// `_reason` (e.g. a void reason from the mobile client) is accepted for API
+// compatibility but not yet used — reserved for Phase 1 void handling.
 export const dispatchMobileOrderAction = async (
   auth: MobileTokenPayload,
   orderId: string,
   action: MobileOrderAction,
-  reason: string | null,
+  _reason: string | null,
 ): Promise<MobileOrderDto> => {
+  void _reason; // Reserved for Phase 1 void handling; see note above.
   const restaurantId = requireRestaurant(auth);
   if (!isActionAllowed(auth.role, action)) {
     throw new Error(MOBILE_ORDER_FORBIDDEN_ROLE);
