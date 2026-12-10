@@ -106,6 +106,59 @@ Open [http://localhost:3000](http://localhost:3000).
 
 All configuration is via environment variables — see [`.env.example`](.env.example) for the full list (database, auth secret, Twilio SMS, Supabase storage, etc.). **Never commit your `.env`** — it is gitignored.
 
+## Production deployment
+
+Any Node 22 host works; the repo ships a `vercel.json` that runs `prisma migrate deploy && next build`, but the steps below apply to any platform.
+
+### 1. Provision the backing services
+
+| Service | Used for | Notes |
+|---|---|---|
+| **PostgreSQL 15+** | All application data (Prisma) | The app wants a **pooled** URL at runtime (`?pgbouncer=true` / Supavisor `:6543`); migrations want a **direct** or session-pooler URL (`:5432`). |
+| **Twilio** Messaging sender | Manager + guest OTP codes | OTP SMS is sent in **every** environment (no dev gate). Use an E.164 sender. |
+| **S3-compatible storage** | Menu/staff photos, logo, cover, gallery, promo videos | The bucket must allow **public reads** for uploaded objects; credentials need put/delete. Supabase Storage is the reference setup. |
+| **Ably** *(optional)* | Realtime order events for the mobile client | Without `ABLY_API_KEY` publishing is a no-op and the web screens keep their 10 s polling. |
+
+### 2. Set environment variables
+
+Copy [`.env.example`](.env.example) into your host's environment settings. Required in production:
+
+- `DATABASE_URL` — pooled Postgres connection string
+- `AUTH_SECRET` — 32+ random bytes (`openssl rand -hex 32`); signs sessions and hashes OTP/PIN codes
+- `TWILLIO_A_SID`, `TWILLIO_AUTH_SECRET`, `TWILLIO_PRIMARY_TOKEN`, `TWILLIO_FROM_NUMBER` — OTP delivery (note the misspelled `TWILLIO` prefix; use it verbatim)
+- `SUPABASE_S3_ENDPOINT`, `SUPABASE_S3_REGION`, `SUPABASE_S3_BUCKET_NAME`, `SUPABASE_S3_ACCESS_KEY`, `SUPABASE_S3_SECRET_KEY` — uploads
+
+Optional: `ABLY_API_KEY`. Reserved but not wired yet: Resend (`AUTH_RESEND_KEY`, `RESEND_FROM_EMAIL`), `AUTH_URL`, `AUTH_TRUST_HOST`, `CRON_SECRET`.
+
+> ⚠️ **Never set these in production:** `DEV_ADMIN_USER_ID` (signs every request in as that admin), `DEV_OTP_BYPASS` / `DEV_OTP_CODE` (accepts a fixed OTP and logs codes), `GUEST_OTP_DISABLED` (skips guest phone verification). `GUEST_DEMO_ORDER_PATH` / `STAFF_DEMO_LOGIN_PATH` only change the landing-page demo links.
+
+### 3. Build and migrate
+
+```bash
+npm ci                 # postinstall runs `prisma generate`
+npm run db:deploy      # prisma migrate deploy — additive migrations only
+npm run build
+npm start
+```
+
+Migrations read `DATABASE_URL` through `prisma.config.ts`. If your runtime uses a pooled URL, run `db:deploy` with the direct/session-pooler URL (same variable, swapped value) and keep the pooled URL for the app. Migrations are **additive** — never run `prisma migrate reset` or `db push --force-reset` against a production database.
+
+### 4. First-run bootstrap
+
+1. Seed an admin **after editing the `ADMINS` list in `prisma/seed.ts`** (it is hardcoded), then `npm run db:seed`. Role `ADMIN` unlocks `/admin`.
+2. Onboard the restaurant at `/admin/restaurants/new`; the owner signs in at `/login` with their phone (OTP, or PIN once set in Settings).
+3. Add staff + tables, print table QR stickers from `/dashboard/tables`, and only then enable self-ordering in Settings.
+
+### 5. Post-deploy checklist
+
+- [ ] `/login` sends a real OTP (Twilio credentials + sender approved).
+- [ ] Upload a logo in Settings — confirms bucket credentials and public reads.
+- [ ] `/dashboard/tables` → Share → scan the QR from a phone; links use the request origin, so serve the app on its final HTTPS domain.
+- [ ] `DEV_ADMIN_USER_ID` is empty and no `DEV_*` flags are set in the host's env.
+- [ ] Seeded admin phone/email replaced; demo credentials from this README are **not** reused on a revenue instance.
+- [ ] Database backups / point-in-time recovery enabled.
+- [ ] `npm test`, `npx tsc --noEmit`, `npm run lint` green against the deployed commit.
+
 ## Contributing
 
 Contributions are welcome. Please read `AGENTS.md` (the coding standards / architecture source of truth) before submitting changes, keep the layered architecture intact, and add co-located `*.spec.ts` tests for new services, repositories, actions, hooks, and utilities. Run `npm test` (zero failures) plus typecheck and lint before opening a PR.
